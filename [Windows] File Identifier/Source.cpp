@@ -42,6 +42,12 @@ int main()
 		system("pause");
 		return 0;
 	}
+	if (FileSize < 0x1000)
+	{
+		std::cout << "Data file/not supported by windows" << std::endl;
+		system("pause");
+		return 0;
+	}
 
 	DWORD BytesRead = 0;
 	if (!ReadFile(Target, FileData, FileSize, &BytesRead, NULL))
@@ -60,6 +66,12 @@ int main()
 	bool DotNetFile = false;
 
 	auto DosHeader = (PIMAGE_DOS_HEADER)FileData;
+	if (DosHeader->e_magic != 0x5A4D)
+	{
+		std::cout << "Data file/not supported by windows" << std::endl;
+		system("pause");
+		return 0;
+	}
 	auto NtHeaders = (PIMAGE_NT_HEADERS)(FileData + DosHeader->e_lfanew);
 	uint64_t Characteristics = NtHeaders->FileHeader.Characteristics;
 	uint64_t Subsystem = NtHeaders->OptionalHeader.Subsystem;
@@ -76,18 +88,19 @@ int main()
 	if (WinIsCombinedValueValid(Characteristics, IMAGE_FILE_DLL)) { RequireLauncher = true; std::cout << __stringifymacro(IMAGE_FILE_DLL) << std::endl; }
 	if (WinIsCombinedValueValid(Characteristics, IMAGE_FILE_UP_SYSTEM_ONLY)) std::cout << __stringifymacro(IMAGE_FILE_UP_SYSTEM_ONLY) << std::endl;
 	if (!FileIsExecutable) { std::cout << "File cannot be analyzed because its not executable" << std::endl; Return(0); }
-	if (Bit32) std::cout << "32 Bit" << std::endl;
-	if (KernelDriver || Subsystem == IMAGE_SUBSYSTEM_NATIVE) { std::cout << "Kernel Driver (.sys)" << std::endl; Return(0); }
+	if (Bit32) std::cout << "Architecture is x86 (32 Bit)" << std::endl;
+	if (KernelDriver || Subsystem == IMAGE_SUBSYSTEM_NATIVE) { std::cout << "Extension is (.sys), Kernel Driver" << std::endl; Return(0); }
 	if (DotNetFile) std::cout << ".NET Application (.exe)" << std::endl;
 	if (Subsystem == IMAGE_SUBSYSTEM_WINDOWS_BOOT_APPLICATION) std::cout << "Invoked on Startup (.exe)" << std::endl;
 	if (Subsystem == IMAGE_SUBSYSTEM_WINDOWS_GUI) std::cout << "Uses Console (.dll)/(.exe)" << std::endl;
-	if (Subsystem == IMAGE_SUBSYSTEM_NATIVE_WINDOWS) std::cout << "Compatability Mode Kernel Driver (.sys)" << std::endl;
-	if (Subsystem == IMAGE_SUBSYSTEM_EFI_APPLICATION) std::cout << "UEFI Application (unknown extension, assumed .sys)" << std::endl;
-	if (Subsystem == IMAGE_SUBSYSTEM_EFI_BOOT_SERVICE_DRIVER) std::cout << "UEFI Boot Service Driver (unknown extension, assumed .sys)" << std::endl;
-	if (Subsystem == IMAGE_SUBSYSTEM_EFI_RUNTIME_DRIVER) std::cout << "UEFI Runtime Driver (unknown extension, assumed .sys)" << std::endl;
-	if (Subsystem == IMAGE_SUBSYSTEM_EFI_ROM) std::cout << "UEFI ROM Driver (unknown extension, assumed .sys)" << std::endl;
-	if (Subsystem == IMAGE_SUBSYSTEM_WINDOWS_CUI || Subsystem == IMAGE_SUBSYSTEM_OS2_CUI || Subsystem == IMAGE_SUBSYSTEM_POSIX_CUI) std::cout << "Most likely a library type file (.dll)" << std::endl;
-	if (RequireLauncher) std::cout << "Can't be (.exe), possibilites: (.dll)/(.sys)" << std::endl;
+	if (Subsystem == IMAGE_SUBSYSTEM_NATIVE_WINDOWS) { std::cout << "Extension is (.sys), Compatability Mode Kernel Driver" << std::endl; Return(0); }
+	if (Subsystem == IMAGE_SUBSYSTEM_EFI_APPLICATION) { std::cout << "(Unknown extension, assumed (.sys)), UEFI Application" << std::endl; Return(0); }
+	if (Subsystem == IMAGE_SUBSYSTEM_EFI_BOOT_SERVICE_DRIVER) { std::cout << "(Unknown extension, assumed (.sys)), UEFI Boot Service Driver" << std::endl; Return(0); }
+	if (Subsystem == IMAGE_SUBSYSTEM_EFI_RUNTIME_DRIVER) { std::cout << "(Unknown extension, assumed (.sys)), UEFI Runtime Driver" << std::endl; Return(0); }
+	if (Subsystem == IMAGE_SUBSYSTEM_EFI_ROM) { std::cout << "(Unknown extension, assumed (.sys)), UEFI ROM Driver" << std::endl; Return(0); }
+	if (Subsystem == IMAGE_SUBSYSTEM_WINDOWS_CUI || Subsystem == IMAGE_SUBSYSTEM_OS2_CUI || Subsystem == IMAGE_SUBSYSTEM_POSIX_CUI) std::cout << "Most likely (.dll)" << std::endl;
+	if (RelocationsStripped) std::cout << "Extension is (.exe), cant be a (.dll)" << std::endl;
+	if (RequireLauncher) std::cout << "Extension is (.dll), Can't be (.exe)" << std::endl;
 
 	system("pause");
 }
